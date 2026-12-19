@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070412" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LedgerFlow" />
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,{}" />
   <title>LedgerFlow — Product Billing & Due Management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -215,6 +220,9 @@
           <button id="export-btn" class="bg-slate-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
             <i data-lucide="download"></i>Backup JSON
           </button>
+          <button id="install-app-btn" class="bg-slate-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2 hidden">
+            <i data-lucide="smartphone"></i>Install App
+          </button>
           <button id="new-bill-btn" class="bg-indigo-600 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
             <i data-lucide="plus"></i>New Bill
           </button>
@@ -226,6 +234,58 @@
 
   <div id="modal-root" class="no-print"></div>
   <div id="toast-root" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+
+  <script>
+    // Inject a self-contained PWA manifest & service worker so users can install on PC/Phone
+    (() => {
+      try {
+        const iconSvg = encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="96" fill="#120926"/>
+            <rect x="24" y="24" width="464" height="464" rx="76" fill="none" stroke="#facc15" stroke-width="10"/>
+            <text x="256" y="305" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="190" font-weight="800" fill="#facc15">LF</text>
+          </svg>`
+        );
+        const manifest = {
+          name: 'LedgerFlow — Royal Billing & Dues',
+          short_name: 'LedgerFlow',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#070412',
+          theme_color: '#070412',
+          icons: [
+            { src: `data:image/svg+xml,${iconSvg}`, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+            { src: `data:image/svg+xml,${iconSvg}`, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.getElementById('pwa-manifest');
+        if (link) link.href = URL.createObjectURL(manifestBlob);
+
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          const swCode = `
+            const CACHE = 'ledgerflow-shell-v1';
+            self.addEventListener('install', (e) => {
+              e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])).catch(() => {}));
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  </script>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -653,6 +713,19 @@
         toast('Backup downloaded');
       };
 
+      const installBtn = document.getElementById('install-app-btn');
+      if (installBtn && window.__deferredInstallPrompt) {
+        installBtn.classList.remove('hidden');
+        installBtn.onclick = async () => {
+          const promptEvt = window.__deferredInstallPrompt;
+          promptEvt.prompt();
+          const choice = await promptEvt.userChoice;
+          if (choice && choice.outcome === 'accepted') toast('Installing LedgerFlow...');
+          window.__deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+        };
+      }
+
       const compForm = document.getElementById('company-form');
       if (compForm) {
         compForm.onsubmit = (e) => {
@@ -1050,6 +1123,13 @@
     initAdminPinHash();
     render();
     initCloudDatabase();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      const installBtn = document.getElementById('install-app-btn');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
   </script>
 </body>
 </html>
