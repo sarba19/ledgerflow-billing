@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerFlow — Product Billing & Due Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex">
+  <!-- Sidebar -->
+  <aside class="no-print w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">LF</div>
+        <div>
+          <h1 class="font-semibold text-sm text-white">LedgerFlow</h1>
+          <p class="text-[11px] text-slate-400">Billing & Dues</p>
+        </div>
+      </div>
+
+      <nav class="p-3 space-y-1 text-sm">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg bg-indigo-600 text-white">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button onclick="switchTab('bills')" data-tab="bills" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800">
+          <i data-lucide="file-text" class="w-4 h-4"></i> Bills & Invoices
+        </button>
+        <button onclick="switchTab('companies')" data-tab="companies" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800">
+          <i data-lucide="building-2" class="w-4 h-4"></i> Companies
+        </button>
+        <button onclick="switchTab('products')" data-tab="products" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800">
+          <i data-lucide="package" class="w-4 h-4"></i> Products
+        </button>
+        <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Admin & Settings
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
+      <i id="sync-status-icon" data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+      <span id="sync-status-text">Cloud sync ready</span>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-6 overflow-y-auto">
+    <div class="max-w-6xl mx-auto space-y-6">
+      <!-- Top Bar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 id="page-title" class="text-2xl font-bold text-white">Dashboard</h2>
+          <p class="text-sm text-slate-400">Real-time billing, payments, and customer dues</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Backup JSON
+          </button>
+          <button onclick="openNewBillModal()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Bill
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic View Container -->
+      <div id="app-content"></div>
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="no-print hidden fixed inset-0 bg-black/70 z-40 items-center justify-center p-4">
+    <div id="modal-card" class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg p-6 space-y-4"></div>
+  </div>
+
+  <!-- Application Script -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const STORAGE_KEY = 'ledgerflow_billing_data_v2';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ledgerflow-default';
+    const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', adminPin: '2026', currency: '₹' };
+
+    let db = null;
+    let auth = null;
+    let cloudUser = null;
+    let useCloud = false;
+    let isApplyingRemote = false;
+    let activeTab = 'dashboard';
+    let adminUnlocked = false;
+
+    const state = {
+      companies: [
+        { id: 'c1', name: 'Apex Supplies', phone: '9876543210' },
+        { id: 'c2', name: 'Metro Retail', phone: '9123456780' }
+      ],
+      products: [
+        { id: 'p1', name: 'Cement Bag (50kg)', price: 390 },
+        { id: 'p2', name: 'Steel Rod (12mm)', price: 720 }
+      ],
+      bills: [
+        {
+          id: 'INV-1001',
+          companyId: 'c1',
+          date: new Date().toISOString().slice(0, 10),
+          items: [{ productId: 'p1', name: 'Cement Bag (50kg)', qty: 10, price: 390 }],
+          payments: [{ id: 'pay1', amount: 2000, date: new Date().toISOString().slice(0, 10), note: 'Advance' }]
+        }
+      ],
+      settings: { ...DEFAULT_SETTINGS }
+    };
+
+    const setSyncStatus = (text, colorClass = 'text-emerald-400') => {
+      const textEl = document.getElementById('sync-status-text');
+      const iconEl = document.getElementById('sync-status-icon');
+      if (textEl) textEl.textContent = text;
+      if (iconEl) iconEl.className = `w-3.5 h-3.5 ${colorClass} shrink-0`;
+    };
+
+    const showToast = (message, type = 'info') => {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-950 border-rose-700 text-rose-200' : 'bg-slate-900 border-slate-700 text-slate-100';
+      el.className = `toast-enter border ${colors} px-4 py-2.5 rounded-lg text-sm shadow-lg`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    };
+
+    const formatMoney = (amount) => `${state.settings.currency}${Number(amount || 0).toLocaleString('en-IN')}`;
+    const billTotal = (bill) => bill.items.reduce((sum, it) => sum + Number(it.qty) * Number(it.price), 0);
+    const billPaid = (bill) => (bill.payments || []).reduce((sum, p) => sum + Number(p.amount), 0);
+    const billDue = (bill) => Math.max(0, billTotal(bill) - billPaid(bill));
+
+    const loadData = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.companies)) state.companies = parsed.companies;
+        if (Array.isArray(parsed.bills)) state.bills = parsed.bills;
+        if (Array.isArray(parsed.products)) state.products = parsed.products;
+        if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+      } catch (e) {
+        console.warn('Local load error:', e);
+      }
+    };
+
+    const saveData = () => {
+      const payload = {
+        companies: state.companies,
+        bills: state.bills,
+        products: state.products,
+        settings: state.settings,
+        updatedAt: new Date().toISOString()
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+
+      if (useCloud && db && cloudUser && !isApplyingRemote) {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ledgerflow_store', 'main');
+        setDoc(docRef, payload).catch((err) => {
+          console.error('Failed to save to Cloud DB:', err);
+          showToast('Cloud save failed. Check connection.', 'error');
+        });
+      }
+    };
+
+    const initCloudDatabase = async () => {
+      try {
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+          ? JSON.parse(__firebase_config)
+          : {
+              apiKey: "AIzaSyD6PPN7U50B4We7MFNtQjh9N5zTwVU_YCY",
+              authDomain: "dgerflow-billing.firebaseapp.com",
+              projectId: "dgerflow-billing",
+              storageBucket: "dgerflow-billing.firebasestorage.app",
+              messagingSenderId: "30486507823",
+              appId: "1:30486507823:web:dd02dc320721ff455331da",
+              measurementId: "G-BLF55FNVNT"
+            };
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        useCloud = true;
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          cloudUser = user;
+          if (!user) return;
+          setSyncStatus('Connected to Cloud DB', 'text-emerald-400');
+
+          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ledgerflow_store', 'main');
+          onSnapshot(docRef, (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              isApplyingRemote = true;
+              if (Array.isArray(data.companies)) state.companies = data.companies;
+              if (Array.isArray(data.bills)) state.bills = data.bills;
+              if (Array.isArray(data.products)) state.products = data.products;
+              if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              render();
+              isApplyingRemote = false;
+              setSyncStatus('Synced with Cloud DB', 'text-emerald-400');
+            } else {
+              saveData();
+            }
+          }, (err) => {
+            console.error('Cloud sync error:', err);
+            setSyncStatus('Cloud sync error', 'text-rose-400');
+          });
+        });
+      } catch (err) {
+        console.warn('Cloud DB init skipped:', err);
+        setSyncStatus('Offline / Local mode', 'text-amber-400');
+      }
+    };
+
+    const switchTab = (tab) => {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg ${isActive ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`;
+      });
+      const titles = {
+        dashboard: 'Dashboard',
+        bills: 'Bills & Invoices',
+        companies: 'Companies',
+        products: 'Products',
+        admin: 'Admin & Settings'
+      };
+      document.getElementById('page-title').textContent = titles[tab] || 'LedgerFlow';
+      render();
+    };
+
+    const closeModal = () => {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      document.getElementById('modal-card').innerHTML = '';
+    };
+
+    const openModal = (html) => {
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-card').innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    };
+
+    const openNewBillModal = () => {
+      const companyOpts = state.companies.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+      const productOpts = state.products.map((p) => `<option value="${p.id}" data-price="${p.price}">${p.name} (${formatMoney(p.price)})</option>`).join('');
+      openModal(`
+        <h3 class="text-lg font-semibold text-white">Create New Bill</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-400 mb-1">Company</label>
+            <select id="nb-company" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">${companyOpts}</select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Product</label>
+              <select id="nb-product" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">${productOpts}</select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Quantity</label>
+              <input id="nb-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
+          <button onclick="createBill()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Save Bill</button>
+        </div>
+      `);
+    };
+
+    const createBill = () => {
+      const companyId = document.getElementById('nb-company').value;
+      const productId = document.getElementById('nb-product').value;
+      const qty = Math.max(1, Number(document.getElementById('nb-qty').value || 1));
+      const product = state.products.find((p) => p.id === productId);
+      if (!companyId || !product) return;
+      state.bills.unshift({
+        id: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+        companyId,
+        date: new Date().toISOString().slice(0, 10),
+        items: [{ productId: product.id, name: product.name, qty, price: product.price }],
+        payments: []
+      });
+      saveData();
+      closeModal();
+      render();
+      showToast('Bill created and synced');
+    };
+
+    const openPaymentModal = (billId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      const due = billDue(bill);
+      openModal(`
+        <h3 class="text-lg font-semibold text-white">Record Payment — ${bill.id}</h3>
+        <p class="text-sm text-slate-400">Remaining due: <strong class="text-amber-400">${formatMoney(due)}</strong></p>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-400 mb-1">Amount</label>
+            <input id="pay-amount" type="number" min="1" value="${due}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Note</label>
+            <input id="pay-note" type="text" placeholder="UPI / Cash / Bank" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
+          <button onclick="addPayment('${billId}')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Add Payment</button>
+        </div>
+      `);
+    };
+
+    const addPayment = (billId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      const amount = Number(document.getElementById('pay-amount').value || 0);
+      const note = document.getElementById('pay-note').value.trim() || 'Payment';
+      if (!bill || amount <= 0) return;
+      bill.payments = bill.payments || [];
+      bill.payments.push({ id: `pay_${Date.now()}`, amount, date: new Date().toISOString().slice(0, 10), note });
+      saveData();
+      closeModal();
+      render();
+      showToast('Payment recorded');
+    };
+
+    const openEditBillModal = (billId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      openModal(`
+        <h3 class="text-lg font-semibold text-white">Edit Bill — ${bill.id}</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-400 mb-1">Date</label>
+            <input id="edit-date" type="date" value="${bill.date}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Cancel</button>
+          <button onclick="saveBillEdit('${billId}')" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Save</button>
+        </div>
+      `);
+    };
+
+    const saveBillEdit = (billId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      bill.date = document.getElementById('edit-date').value || bill.date;
+      saveData();
+      closeModal();
+      render();
+      showToast('Bill updated');
+    };
+
+    const openInvoiceModal = (billId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      const company = state.companies.find((c) => c.id === bill.companyId);
+      const rows = bill.items.map((it) => `<tr><td class="py-1.5">${it.name}</td><td class="text-right">${it.qty}</td><td class="text-right">${formatMoney(it.price)}</td><td class="text-right">${formatMoney(it.qty * it.price)}</td></tr>`).join('');
+      openModal(`
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-white">Invoice ${bill.id}</h3>
+            <p class="text-xs text-slate-400">${company ? company.name : 'Customer'} • ${bill.date}</p>
+          </div>
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Print</button>
+        </div>
+        <table class="w-full text-sm border-t border-b border-slate-800 my-2">
+          <thead><tr class="text-slate-400"><th class="text-left py-1">Item</th><th class="text-right">Qty</th><th class="text-right">Price</th><th class="text-right">Total</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="text-sm space-y-1 text-right">
+          <div>Total: <strong>${formatMoney(billTotal(bill))}</strong></div>
+          <div class="text-emerald-400">Paid: ${formatMoney(billPaid(bill))}</div>
+          <div class="text-amber-400">Due: ${formatMoney(billDue(bill))}</div>
+        </div>
+        <div class="flex justify-end pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Close</button>
+        </div>
+      `);
+    };
+
+    const deleteBill = (billId) => {
+      state.bills = state.bills.filter((b) => b.id !== billId);
+      saveData();
+      render();
+      showToast('Bill deleted');
+    };
+
+    const deletePaymentEntry = (billId, payId) => {
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      bill.payments = (bill.payments || []).filter((p) => p.id !== payId);
+      saveData();
+      render();
+    };
+
+    const navigateToCompany = () => switchTab('companies');
+
+    const openProductModal = () => {
+      openModal(`
+        <h3 class="text-lg font-semibold text-white">Add Product</h3>
+        <div class="space-y-3 text-sm">
+          <input id="prod-name" type="text" placeholder="Product name" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <input id="prod-price" type="number" min="0" placeholder="Unit price" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-sm">Cancel</button>
+          <button onclick="addProduct()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Add</button>
+        </div>
+      `);
+    };
+
+    const addProduct = () => {
+      const name = document.getElementById('prod-name').value.trim();
+      const price = Number(document.getElementById('prod-price').value || 0);
+      if (!name) return;
+      state.products.push({ id: `p_${Date.now()}`, name, price });
+      saveData();
+      closeModal();
+      render();
+      showToast('Product added');
+    };
+
+    const deleteProduct = (id) => {
+      state.products = state.products.filter((p) => p.id !== id);
+      saveData();
+      render();
+    };
+
+    const addCompany = () => {
+      const name = document.getElementById('comp-name').value.trim();
+      const phone = document.getElementById('comp-phone').value.trim();
+      if (!name) return;
+      state.companies.push({ id: `c_${Date.now()}`, name, phone });
+      saveData();
+      render();
+      showToast('Company added');
+    };
+
+    const unlockAdmin = () => {
+      const pin = document.getElementById('admin-pin-input').value;
+      if (pin === state.settings.adminPin) {
+        adminUnlocked = true;
+        render();
+      } else {
+        showToast('Incorrect PIN', 'error');
+      }
+    };
+
+    const saveSettings = () => {
+      state.settings.businessName = document.getElementById('set-biz').value.trim() || DEFAULT_SETTINGS.businessName;
+      state.settings.currency = document.getElementById('set-curr').value.trim() || '₹';
+      const newPin = document.getElementById('set-pin').value.trim();
+      if (newPin.length >= 4) state.settings.adminPin = newPin;
+      saveData();
+      render();
+      showToast('Settings saved');
+    };
+
+    const exportBackupJSON = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ledgerflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const renderBillsTable = (bills) => {
+      if (!bills.length) return '<p class="text-slate-400 text-sm">No bills yet.</p>';
+      return `
+        <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-xl">
+          <table class="w-full text-sm">
+            <thead class="border-b border-slate-800 text-slate-400 text-left">
+              <tr>
+                <th class="p-3">Invoice</th>
+                <th class="p-3">Company</th>
+                <th class="p-3">Date</th>
+                <th class="p-3 text-right">Total</th>
+                <th class="p-3 text-right">Paid</th>
+                <th class="p-3 text-right">Due</th>
+                <th class="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${bills.map((b) => {
+                const comp = state.companies.find((c) => c.id === b.companyId);
+                return `
+                  <tr>
+                    <td class="p-3 font-medium text-white">${b.id}</td>
+                    <td class="p-3">${comp ? comp.name : '—'}</td>
+                    <td class="p-3 text-slate-400">${b.date}</td>
+                    <td class="p-3 text-right">${formatMoney(billTotal(b))}</td>
+                    <td class="p-3 text-right text-emerald-400">${formatMoney(billPaid(b))}</td>
+                    <td class="p-3 text-right text-amber-400">${formatMoney(billDue(b))}</td>
+                    <td class="p-3 text-right space-x-1">
+                      <button onclick="openInvoiceModal('${b.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">View</button>
+                      <button onclick="openPaymentModal('${b.id}')" class="px-2 py-1 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 text-xs">Pay</button>
+                      <button onclick="openEditBillModal('${b.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">Edit</button>
+                      <button onclick="deleteBill('${b.id}')" class="px-2 py-1 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600/30 text-xs">Del</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    const render = () => {
+      const container = document.getElementById('app-content');
+      if (!container) return;
+
+      const totalSales = state.bills.reduce((s, b) => s + billTotal(b), 0);
+      const totalCollected = state.bills.reduce((s, b) => s + billPaid(b), 0);
+      const totalDue = state.bills.reduce((s, b) => s + billDue(b), 0);
+
+      if (activeTab === 'dashboard') {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+              <div class="text-xs text-slate-400">Total Billed</div>
+              <div class="text-2xl font-bold text-white mt-1">${formatMoney(totalSales)}</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+              <div class="text-xs text-slate-400">Total Collected</div>
+              <div class="text-2xl font-bold text-emerald-400 mt-1">${formatMoney(totalCollected)}</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+              <div class="text-xs text-slate-400">Pending Dues</div>
+              <div class="text-2xl font-bold text-amber-400 mt-1">${formatMoney(totalDue)}</div>
+            </div>
+          </div>
+          <div class="mt-6">
+            <h3 class="text-sm font-semibold text-slate-300 mb-3">Recent Bills</h3>
+            ${renderBillsTable(state.bills)}
+          </div>
+        `;
+      } else if (activeTab === 'bills') {
+        container.innerHTML = renderBillsTable(state.bills);
+      } else if (activeTab === 'companies') {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-4 flex flex-wrap gap-3">
+            <input id="comp-name" type="text" placeholder="Company name" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm flex-1" />
+            <input id="comp-phone" type="text" placeholder="Phone" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm w-48" />
+            <button onclick="addCompany()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm">Add Company</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.companies.map((c) => {
+              const due = state.bills.filter((b) => b.companyId === c.id).reduce((s, b) => s + billDue(b), 0);
+              return `
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <div class="font-semibold text-white">${c.name}</div>
+                    <div class="text-xs text-slate-400">${c.phone || 'No phone'}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-slate-400">Due</div>
+                    <div class="font-bold text-amber-400">${formatMoney(due)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'products') {
+        container.innerHTML = `
+          <div class="flex justify-end mb-4">
+            <button onclick="openProductModal()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm">Add Product</button>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl divide-y divide-slate-800">
+            ${state.products.map((p) => `
+              <div class="p-4 flex items-center justify-between">
+                <div>
+                  <div class="font-medium text-white">${p.name}</div>
+                  <div class="text-xs text-slate-400">${formatMoney(p.price)}</div>
+                </div>
+                <button onclick="deleteProduct('${p.id}')" class="px-3 py-1 rounded bg-rose-600/20 text-rose-300 text-xs">Delete</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'admin') {
+        if (!adminUnlocked) {
+          container.innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-sm space-y-3">
+              <h3 class="font-semibold text-white">Enter Admin PIN</h3>
+              <input id="admin-pin-input" type="password" placeholder="Default: 2026" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <button onclick="unlockAdmin()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Unlock</button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-md space-y-4">
+              <h3 class="font-semibold text-white">System Settings</h3>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Business Name</label>
+                <input id="set-biz" value="${state.settings.businessName}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Currency Symbol</label>
+                <input id="set-curr" value="${state.settings.currency}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">New Admin PIN (optional)</label>
+                <input id="set-pin" type="password" placeholder="4+ digits" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <button onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Save Settings</button>
+            </div>
+          `;
+        }
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.switchTab = switchTab;
+    window.closeModal = closeModal;
+    window.openNewBillModal = openNewBillModal;
+    window.createBill = createBill;
+    window.openPaymentModal = openPaymentModal;
+    window.addPayment = addPayment;
+    window.openEditBillModal = openEditBillModal;
+    window.saveBillEdit = saveBillEdit;
+    window.openInvoiceModal = openInvoiceModal;
+    window.deleteBill = deleteBill;
+    window.deletePaymentEntry = deletePaymentEntry;
+    window.navigateToCompany = navigateToCompany;
+    window.openProductModal = openProductModal;
+    window.addProduct = addProduct;
+    window.deleteProduct = deleteProduct;
+    window.addCompany = addCompany;
+    window.unlockAdmin = unlockAdmin;
+    window.saveSettings = saveSettings;
+    window.exportBackupJSON = exportBackupJSON;
+    window.state = state;
+    window.render = render;
+
+    loadData();
+    render();
+    initCloudDatabase();
+  </script>
+</body>
+</html>
