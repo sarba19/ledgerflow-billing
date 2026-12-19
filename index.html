@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LedgerFlow" />
   <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,{}" />
-  <title>LedgerFlow — Product Billing & Due Management</title>
+  <title>LedgerFlow — Royal Billing & Due Management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -80,6 +80,11 @@
     @media (min-width: 768px) {
       .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      aside { width: 100%; min-height: auto; border-right: none; border-bottom: 1px solid rgba(250, 204, 21, 0.2); }
+      main { padding: 1rem; }
     }
     .p-3 { padding: 0.75rem; }
     .p-4 { padding: 1rem; }
@@ -583,7 +588,7 @@
         return `
           <div class="bg-slate-900 rounded-xl p-6 border max-w-md space-y-4">
             <div class="font-semibold text-lg text-amber-400">Admin Panel Locked</div>
-            <p class="text-sm text-slate-400">Enter the Admin PIN to manage royal business settings.</p>
+            <p class="text-sm text-slate-400">Enter the Admin PIN to manage royal business settings and edit/delete records.</p>
             <form id="pin-form" class="space-y-3">
               <input id="admin-pin-input" type="password" inputmode="numeric" class="w-full" placeholder="Enter PIN" ${lockedOut ? 'disabled' : ''} required />
               <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm w-full" ${lockedOut ? 'disabled' : ''}>
@@ -694,6 +699,113 @@
       };
     };
 
+    const downloadRoyalReceipt = (bill) => {
+      const company = state.companies.find((x) => x.id === bill.companyId);
+      const due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+      const canvas = document.createElement('canvas');
+      canvas.width = 760;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createRadialGradient(580, 120, 40, 380, 480, 760);
+      bg.addColorStop(0, '#3b1668');
+      bg.addColorStop(0.55, '#16092e');
+      bg.addColorStop(1, '#070412');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText(state.settings.businessName || 'LedgerFlow', 74, 112);
+      ctx.fillStyle = '#e9d5ff';
+      ctx.font = '500 16px Inter, sans-serif';
+      ctx.fillText('ROYAL OFFICIAL RECEIPT', 74, 144);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 22px Inter, sans-serif';
+      ctx.fillText(bill.invoiceNo, canvas.width - 74, 112);
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText(`Date: ${bill.date}`, canvas.width - 74, 142);
+      ctx.textAlign = 'left';
+
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(74, 178);
+      ctx.lineTo(canvas.width - 74, 178);
+      ctx.stroke();
+
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillText('BILLED TO', 74, 222);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillText(company ? company.name : 'Walk-in Customer', 74, 256);
+
+      let y = 355;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+      ctx.fillRect(74, y - 28, canvas.width - 148, 42);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.fillText('ITEM', 92, y);
+      ctx.textAlign = 'right';
+      ctx.fillText('QTY', 505, y);
+      ctx.fillText('RATE', 595, y);
+      ctx.fillText('AMOUNT', canvas.width - 92, y);
+      ctx.textAlign = 'left';
+
+      y += 38;
+      const items = Array.isArray(bill.items) && bill.items.length ? bill.items : [{ name: 'Billed Items', qty: 1, price: bill.total }];
+      items.forEach((item) => {
+        const amt = Number(item.qty || 1) * Number(item.price || 0);
+        ctx.fillStyle = '#faf5ff';
+        ctx.font = '16px Inter, sans-serif';
+        ctx.fillText(item.name || 'Item', 92, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#e9d5ff';
+        ctx.fillText(String(item.qty || 1), 505, y);
+        ctx.fillText(fmt(item.price || 0), 595, y);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(fmt(amt), canvas.width - 92, y);
+        ctx.textAlign = 'left';
+        y += 40;
+      });
+
+      const boxY = 670;
+      ctx.fillStyle = 'rgba(14, 8, 29, 0.85)';
+      ctx.fillRect(74, boxY, canvas.width - 148, 175);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      ctx.strokeRect(74, boxY, canvas.width - 148, 175);
+
+      const drawRow = (label, value, rowY, color) => {
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '17px Inter, sans-serif';
+        ctx.fillText(label, 102, rowY);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = color;
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText(value, canvas.width - 102, rowY);
+        ctx.textAlign = 'left';
+      };
+
+      drawRow('Total Amount', fmt(bill.total), boxY + 48, '#ffffff');
+      drawRow('Paid Amount', fmt(bill.paid), boxY + 96, '#34d399');
+      drawRow('Balance Due', fmt(due), boxY + 144, '#facc15');
+
+      const link = document.createElement('a');
+      link.download = `${bill.invoiceNo}-royal-receipt.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
     const bindEvents = () => {
       document.querySelectorAll('.nav-btn').forEach((btn) => {
         btn.onclick = () => {
@@ -770,131 +882,6 @@
         };
       });
 
-      const downloadRoyalReceipt = (bill) => {
-        const company = state.companies.find((x) => x.id === bill.companyId);
-        const due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-        const canvas = document.createElement('canvas');
-        canvas.width = 760;
-        canvas.height = 960;
-        const ctx = canvas.getContext('2d');
-
-        // Royal obsidian-violet radial background
-        const bg = ctx.createRadialGradient(580, 120, 40, 380, 480, 760);
-        bg.addColorStop(0, '#3b1668');
-        bg.addColorStop(0.55, '#16092e');
-        bg.addColorStop(1, '#070412');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Outer & inner champagne-gold borders
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
-
-        // Header
-        ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 34px Inter, sans-serif';
-        ctx.fillText(state.settings.businessName || 'LedgerFlow', 74, 112);
-        ctx.fillStyle = '#e9d5ff';
-        ctx.font = '500 16px Inter, sans-serif';
-        ctx.fillText('ROYAL OFFICIAL RECEIPT', 74, 144);
-
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 22px Inter, sans-serif';
-        ctx.fillText(bill.invoiceNo, canvas.width - 74, 112);
-        ctx.fillStyle = '#c4b5fd';
-        ctx.font = '15px Inter, sans-serif';
-        ctx.fillText(`Date: ${bill.date}`, canvas.width - 74, 142);
-        ctx.textAlign = 'left';
-
-        // Divider
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
-        ctx.beginPath();
-        ctx.moveTo(74, 178);
-        ctx.lineTo(canvas.width - 74, 178);
-        ctx.stroke();
-
-        // Customer info
-        ctx.fillStyle = '#c4b5fd';
-        ctx.font = '14px Inter, sans-serif';
-        ctx.fillText('BILLED TO', 74, 222);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 24px Inter, sans-serif';
-        ctx.fillText(company ? company.name : 'Walk-in Customer', 74, 256);
-        if (company && (company.phone || company.gst)) {
-          ctx.fillStyle = '#e9d5ff';
-          ctx.font = '15px Inter, sans-serif';
-          ctx.fillText(`${company.phone || ''}${company.phone && company.gst ? '  •  ' : ''}${company.gst ? 'GST: ' + company.gst : ''}`, 74, 286);
-        }
-
-        // Line items
-        let y = 355;
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
-        ctx.fillRect(74, y - 28, canvas.width - 148, 42);
-        ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 14px Inter, sans-serif';
-        ctx.fillText('ITEM', 92, y);
-        ctx.textAlign = 'right';
-        ctx.fillText('QTY', 505, y);
-        ctx.fillText('RATE', 595, y);
-        ctx.fillText('AMOUNT', canvas.width - 92, y);
-        ctx.textAlign = 'left';
-
-        y += 38;
-        const items = Array.isArray(bill.items) && bill.items.length ? bill.items : [{ name: 'Billed Items', qty: 1, price: bill.total }];
-        items.forEach((item) => {
-          const amt = Number(item.qty || 1) * Number(item.price || 0);
-          ctx.fillStyle = '#faf5ff';
-          ctx.font = '16px Inter, sans-serif';
-          ctx.fillText(item.name || 'Item', 92, y);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#e9d5ff';
-          ctx.fillText(String(item.qty || 1), 505, y);
-          ctx.fillText(fmt(item.price || 0), 595, y);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(fmt(amt), canvas.width - 92, y);
-          ctx.textAlign = 'left';
-          y += 40;
-        });
-
-        // Summary box
-        const boxY = 670;
-        ctx.fillStyle = 'rgba(14, 8, 29, 0.85)';
-        ctx.fillRect(74, boxY, canvas.width - 148, 175);
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
-        ctx.strokeRect(74, boxY, canvas.width - 148, 175);
-
-        const drawRow = (label, value, rowY, color) => {
-          ctx.fillStyle = '#e9d5ff';
-          ctx.font = '17px Inter, sans-serif';
-          ctx.fillText(label, 102, rowY);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = color;
-          ctx.font = 'bold 20px Inter, sans-serif';
-          ctx.fillText(value, canvas.width - 102, rowY);
-          ctx.textAlign = 'left';
-        };
-
-        drawRow('Total Amount', fmt(bill.total), boxY + 48, '#ffffff');
-        drawRow('Paid Amount', fmt(bill.paid), boxY + 96, '#34d399');
-        drawRow('Balance Due', fmt(due), boxY + 144, '#facc15');
-
-        // Footer
-        ctx.fillStyle = '#c4b5fd';
-        ctx.font = '14px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Thank you for your business — Generated by LedgerFlow', canvas.width / 2, 905);
-
-        const link = document.createElement('a');
-        link.download = `${bill.invoiceNo}-royal-receipt.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-      };
-
       document.querySelectorAll('[data-receipt]').forEach((btn) => {
         btn.onclick = () => {
           const bill = state.bills.find((b) => b.id === btn.dataset.receipt);
@@ -904,7 +891,6 @@
         };
       });
 
-      // Admin-only edit & delete actions for bills, companies, and products
       const requireAdmin = () => {
         if (state.adminUnlocked) return true;
         toast('Admin PIN required to edit or delete');
