@@ -18,6 +18,15 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* Fallback styles when Tailwind CDN is unavailable */
+    body { margin: 0; background: #020617; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; display: flex; min-height: 100vh; }
+    aside { width: 16rem; background: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+    main { flex: 1; padding: 1.5rem; overflow-y: auto; }
+    .nav-btn { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 0; background: transparent; color: #cbd5e1; cursor: pointer; text-align: left; }
+    .nav-btn.bg-indigo-600 { background: #4f46e5; color: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.75rem; border-bottom: 1px solid #1e293b; }
+    button { cursor: pointer; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex">
