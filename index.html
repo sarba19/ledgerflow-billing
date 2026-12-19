@@ -205,7 +205,7 @@
       </nav>
     </div>
     <div class="p-4 border-t text-xs text-slate-400 flex items-center gap-2" id="sync-status">
-      <i data-lucide="cloud-off"></i><span>Local only (add Firebase config)</span>
+      <i data-lucide="cloud-off"></i><span>Connecting to Supabase...</span>
     </div>
   </aside>
 
@@ -243,84 +243,48 @@
     const ADMIN_PIN = '2002';
     let ADMIN_PIN_HASH = '';
     const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', currency: '₹' };
+
+    // Core application state
+    const state = {
+      activeTab: 'dashboard',
+      settings: { ...DEFAULT_SETTINGS },
+      companies: [
+        { id: 'c1', name: 'Apex Retail', phone: '9876543210', gst: '' },
+        { id: 'c2', name: 'Royal Mart', phone: '9123456780', gst: '' }
+      ],
+      products: [
+        { id: 'p1', name: 'Premium Pack', price: 500, stock: 40, unit: 'box' },
+        { id: 'p2', name: 'Standard Unit', price: 200, stock: 60, unit: 'pcs' }
+      ],
+      bills: [],
+      adminUnlocked: false,
+      failedAttempts: 0,
+      lockoutUntil: 0
+    };
+
     let supabaseClient = null;
     let isApplyingRemote = false;
 
-    const applyRemotePayload = (d) => {
-      if (!d) return;
-      isApplyingRemote = true;
-      if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
-      if (Array.isArray(d.companies)) state.companies = d.companies;
-      if (Array.isArray(d.products)) state.products = d.products;
-      if (Array.isArray(d.bills)) state.bills = d.bills;
-      saveLocal();
-      isApplyingRemote = false;
-      document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Supabase</span>';
-      render();
+    const fmt = (val) => `${state.settings.currency || '₹'}${Number(val || 0).toLocaleString('en-IN')}`;
+
+    const toast = (msg) => {
+      const root = document.getElementById('toast-root');
+      if (!root) return;
+      const el = document.createElement('div');
+      el.className = 'toast-enter bg-slate-900 border px-4 py-2.5 rounded-xl text-sm text-amber-400 shadow-lg';
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
     };
 
-    const syncCloud = async () => {
-      saveLocal();
-      if (!supabaseClient || isApplyingRemote) return;
+    const saveLocal = () => {
       try {
-        const payload = {
-          settings: { businessName: state.settings.businessName, currency: state.settings.currency },
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          settings: state.settings,
           companies: state.companies,
           products: state.products,
-          bills: state.bills,
-          updatedAt: Date.now()
-        };
-        const { error } = await supabaseClient
-          .from(SUPABASE_TABLE)
-          .upsert({ id: SUPABASE_ROW_ID, data: payload }, { onConflict: 'id' });
-        if (error) console.error(error);
-      } catch (e) {
-        console.error(e);
-      }
-    };
-
-    const initCloudDatabase = async () => {
-      const statusEl = document.getElementById('sync-status');
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-        statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span>Local only (add Supabase keys)</span>';
-        if (window.lucide) window.lucide.createIcons();
-        return;
-      }
-      try {
-        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        const { data, error } = await supabaseClient
-          .from(SUPABASE_TABLE)
-          .select('data')
-          .eq('id', SUPABASE_ROW_ID)
-          .maybeSingle();
-
-        if (error) {
-          console.error(error);
-          statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span>Supabase error (local backup)</span>';
-          if (window.lucide) window.lucide.createIcons();
-          return;
-        }
-
-        if (data && data.data) {
-          applyRemotePayload(data.data);
-        } else {
-          await syncCloud();
-          statusEl.innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Supabase</span>';
-          if (window.lucide) window.lucide.createIcons();
-        }
-
-        supabaseClient
-          .channel('ledgerflow-realtime')
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
-            (payload) => {
-              const nextData = payload.new?.data;
-              if (nextData) applyRemotePayload(nextData);
-            }
-          )
-          .subscribe();
+          bills: state.bills
+        }));
       } catch (e) {
         console.error(e);
       }
@@ -353,60 +317,90 @@
       if (computed) ADMIN_PIN_HASH = computed;
     };
 
-    let dbDocRef = null;
+    const setSyncStatus = (icon, text, colorClass = 'text-emerald-400') => {
+      const statusEl = document.getElementById('sync-status');
+      if (!statusEl) return;
+      statusEl.innerHTML = `<i data-lucide="${icon}"></i><span class="${colorClass}">${text}</span>`;
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    const applyRemotePayload = (d) => {
+      if (!d) return;
+      isApplyingRemote = true;
+      if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+      if (Array.isArray(d.companies)) state.companies = d.companies;
+      if (Array.isArray(d.products)) state.products = d.products;
+      if (Array.isArray(d.bills)) state.bills = d.bills;
+      saveLocal();
+      isApplyingRemote = false;
+      setSyncStatus('cloud-check', 'Connected to Supabase');
+      render();
+    };
+
     const syncCloud = async () => {
       saveLocal();
-      if (!dbDocRef) return;
+      if (!supabaseClient || isApplyingRemote) return;
       try {
-        await setDoc(dbDocRef, {
+        const payload = {
           settings: { businessName: state.settings.businessName, currency: state.settings.currency },
           companies: state.companies,
           products: state.products,
           bills: state.bills,
           updatedAt: Date.now()
-        }, { merge: true });
+        };
+        const { error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .upsert({ id: SUPABASE_ROW_ID, data: payload }, { onConflict: 'id' });
+        if (error) {
+          console.error(error);
+          setSyncStatus('cloud-off', 'Supabase sync error', 'text-rose-300');
+        }
       } catch (e) {
         console.error(e);
       }
     };
 
     const initCloudDatabase = async () => {
-      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-      if (!firebaseConfig) {
-        const statusEl = document.getElementById('sync-status');
-        if (statusEl) {
-          statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Local only (no Firebase config)</span>';
-          if (window.lucide) window.lucide.createIcons();
-        }
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        setSyncStatus('cloud-off', 'Local only (add Supabase keys)', 'text-rose-300');
         return;
       }
       try {
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        await signInAnonymously(auth);
-        onAuthStateChanged(auth, (user) => {
-          if (!user) return;
-          dbDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ledgerflow_state');
-          onSnapshot(dbDocRef, (snap) => {
-            if (!snap.exists()) return;
-            const d = snap.data();
-            if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
-            if (Array.isArray(d.companies)) state.companies = d.companies;
-            if (Array.isArray(d.products)) state.products = d.products;
-            if (Array.isArray(d.bills)) state.bills = d.bills;
-            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span class="text-emerald-400">Connected to Cloud DB</span>';
-            render();
-          }, (err) => {
-            console.error(err);
-            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Firestore permission error</span>';
-            if (window.lucide) window.lucide.createIcons();
-          });
-        });
+        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select('data')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          console.error(error);
+          setSyncStatus('cloud-off', 'Supabase error (local backup)', 'text-rose-300');
+          return;
+        }
+
+        if (data && data.data) {
+          applyRemotePayload(data.data);
+        } else {
+          await syncCloud();
+          setSyncStatus('cloud-check', 'Connected to Supabase');
+        }
+
+        supabaseClient
+          .channel('ledgerflow-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (payload) => {
+              const nextData = payload.new?.data;
+              if (nextData) applyRemotePayload(nextData);
+            }
+          )
+          .subscribe();
       } catch (e) {
         console.error(e);
-        document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Cloud init failed</span>';
-        if (window.lucide) window.lucide.createIcons();
+        setSyncStatus('cloud-off', 'Supabase init failed', 'text-rose-300');
       }
     };
 
@@ -443,7 +437,7 @@
               </tr>
             </thead>
             <tbody>
-              ${state.bills.map((b) => {
+              ${state.bills.length ? state.bills.map((b) => {
                 const c = state.companies.find((x) => x.id === b.companyId);
                 const due = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
                 return `
@@ -456,7 +450,7 @@
                     <td class="text-right text-amber-400">${fmt(due)}</td>
                   </tr>
                 `;
-              }).join('')}
+              }).join('') : `<tr><td colspan="6" class="text-center text-slate-400">No bills yet. Click New Bill to create one.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -476,7 +470,7 @@
             </tr>
           </thead>
           <tbody>
-            ${state.bills.map((b) => {
+            ${state.bills.length ? state.bills.map((b) => {
               const c = state.companies.find((x) => x.id === b.companyId);
               const due = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
               const adminActions = state.adminUnlocked ? `
@@ -498,7 +492,7 @@
                   </td>
                 </tr>
               `;
-            }).join('')}
+            }).join('') : `<tr><td colspan="5" class="text-center text-slate-400">No invoices found.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -574,7 +568,7 @@
         return `
           <div class="bg-slate-900 rounded-xl p-6 border max-w-md space-y-4">
             <div class="font-semibold text-lg text-amber-400">Admin Panel Locked</div>
-            <p class="text-sm text-slate-400">Enter the Admin PIN to manage royal business settings and edit/delete records.</p>
+            <p class="text-sm text-slate-400">Enter the Admin PIN (2002) to manage royal business settings and edit/delete records.</p>
             <form id="pin-form" class="space-y-3">
               <input id="admin-pin-input" type="password" inputmode="numeric" class="w-full" placeholder="Enter PIN" ${lockedOut ? 'disabled' : ''} required />
               <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm w-full" ${lockedOut ? 'disabled' : ''}>
@@ -1055,6 +1049,9 @@
 
     const render = () => {
       document.getElementById('brand-name').textContent = state.settings.businessName || 'LedgerFlow';
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('bg-indigo-600', btn.dataset.tab === state.activeTab);
+      });
       const titles = {
         dashboard: ['Dashboard', 'Real-time billing, payments, and customer dues'],
         bills: ['Bills & Invoices', 'Manage invoices and record payments'],
