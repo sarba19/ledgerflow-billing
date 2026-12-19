@@ -205,7 +205,7 @@
       </nav>
     </div>
     <div class="p-4 border-t text-xs text-slate-400 flex items-center gap-2" id="sync-status">
-      <i data-lucide="cloud"></i><span>Cloud sync ready</span>
+      <i data-lucide="cloud-off"></i><span>Local only (add Firebase config)</span>
     </div>
   </aside>
 
@@ -233,61 +233,94 @@
   <div id="toast-root" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-    import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
     const STORAGE_KEY = 'ledgerflow_billing_data_v2';
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ledgerflow-default';
+    const SUPABASE_URL = 'https://nqhbjcarflfobdrtexue.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_RHm2LXlFTu_xVRcBt4scag_0xIQnaOw';
+    const SUPABASE_TABLE = 'ledgerflow_state';
+    const SUPABASE_ROW_ID = 'default';
     const ADMIN_PIN = '2002';
     let ADMIN_PIN_HASH = '';
     const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', currency: '₹' };
+    let supabaseClient = null;
+    let isApplyingRemote = false;
 
-    const state = {
-      activeTab: 'dashboard',
-      adminUnlocked: false,
-      failedAttempts: 0,
-      lockoutUntil: 0,
-      settings: { ...DEFAULT_SETTINGS },
-      companies: [
-        { id: 'c1', name: 'Apex Supplies', phone: '9876543210', gst: '21AAAAA0000A1Z5' }
-      ],
-      products: [
-        { id: 'p1', name: 'Premium Packaging Box', price: 120, unit: 'box', stock: 40 },
-        { id: 'p2', name: 'Thermal Label Roll', price: 250, unit: 'roll', stock: 40 }
-      ],
-      bills: [
-        {
-          id: 'b1',
-          invoiceNo: 'INV-1001',
-          companyId: 'c1',
-          date: '2026-12-19',
-          items: [{ productId: 'p1', name: 'Premium Packaging Box', qty: 10, price: 120 }],
-          total: 1200,
-          paid: 500
-        }
-      ]
+    const applyRemotePayload = (d) => {
+      if (!d) return;
+      isApplyingRemote = true;
+      if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+      if (Array.isArray(d.companies)) state.companies = d.companies;
+      if (Array.isArray(d.products)) state.products = d.products;
+      if (Array.isArray(d.bills)) state.bills = d.bills;
+      saveLocal();
+      isApplyingRemote = false;
+      document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Supabase</span>';
+      render();
     };
 
-    const toast = (msg) => {
-      const root = document.getElementById('toast-root');
-      const el = document.createElement('div');
-      el.className = 'toast-enter bg-slate-900 border px-4 py-2 rounded-lg text-sm text-amber-400';
-      el.textContent = msg;
-      root.appendChild(el);
-      setTimeout(() => el.remove(), 2600);
-    };
-
-    const fmt = (n) => `${state.settings.currency || '₹'}${Number(n || 0).toLocaleString('en-IN')}`;
-
-    const saveLocal = () => {
+    const syncCloud = async () => {
+      saveLocal();
+      if (!supabaseClient || isApplyingRemote) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          settings: state.settings,
+        const payload = {
+          settings: { businessName: state.settings.businessName, currency: state.settings.currency },
           companies: state.companies,
           products: state.products,
-          bills: state.bills
-        }));
+          bills: state.bills,
+          updatedAt: Date.now()
+        };
+        const { error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .upsert({ id: SUPABASE_ROW_ID, data: payload }, { onConflict: 'id' });
+        if (error) console.error(error);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    const initCloudDatabase = async () => {
+      const statusEl = document.getElementById('sync-status');
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span>Local only (add Supabase keys)</span>';
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+      try {
+        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select('data')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          console.error(error);
+          statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span>Supabase error (local backup)</span>';
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+
+        if (data && data.data) {
+          applyRemotePayload(data.data);
+        } else {
+          await syncCloud();
+          statusEl.innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Supabase</span>';
+          if (window.lucide) window.lucide.createIcons();
+        }
+
+        supabaseClient
+          .channel('ledgerflow-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (payload) => {
+              const nextData = payload.new?.data;
+              if (nextData) applyRemotePayload(nextData);
+            }
+          )
+          .subscribe();
       } catch (e) {
         console.error(e);
       }
@@ -339,7 +372,14 @@
 
     const initCloudDatabase = async () => {
       const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-      if (!firebaseConfig) return;
+      if (!firebaseConfig) {
+        const statusEl = document.getElementById('sync-status');
+        if (statusEl) {
+          statusEl.innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Local only (no Firebase config)</span>';
+          if (window.lucide) window.lucide.createIcons();
+        }
+        return;
+      }
       try {
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -355,12 +395,18 @@
             if (Array.isArray(d.companies)) state.companies = d.companies;
             if (Array.isArray(d.products)) state.products = d.products;
             if (Array.isArray(d.bills)) state.bills = d.bills;
-            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Cloud DB</span>';
+            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span class="text-emerald-400">Connected to Cloud DB</span>';
             render();
+          }, (err) => {
+            console.error(err);
+            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Firestore permission error</span>';
+            if (window.lucide) window.lucide.createIcons();
           });
         });
       } catch (e) {
         console.error(e);
+        document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-off"></i><span class="text-rose-300">Cloud init failed</span>';
+        if (window.lucide) window.lucide.createIcons();
       }
     };
 
