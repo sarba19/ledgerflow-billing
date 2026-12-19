@@ -213,8 +213,8 @@
 
     const STORAGE_KEY = 'ledgerflow_billing_data_v2';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'ledgerflow-default';
-    // SHA-256 digest of the admin PIN "2026" (avoids storing the plaintext PIN in code)
-    const ADMIN_PIN_HASH = '20f529f306802833e0425d770c903d279d4b5490b34c18c4749d80e0a0065864';
+    // Actual SHA-256 digest of "2026"
+    const ADMIN_PIN_HASH = 'f4d3679e8511622be33146bc73a537781fb711f578e200a480b78a4725be3d07';
     const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', currency: '₹' };
 
     let db = null;
