@@ -1,4 +1,7 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LedgerFlow — Product Billing & Due Management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,16 +21,16 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Premium standalone dark theme & layout (works even without Tailwind CDN) */
+    /* Royal Obsidian & Champagne Gold theme */
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       background:
-        radial-gradient(900px 500px at 85% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
-        radial-gradient(700px 450px at 15% 100%, rgba(16, 185, 129, 0.08), transparent 60%),
-        #050816 !important;
-      color: #f8fafc !important;
+        radial-gradient(950px 520px at 85% -10%, rgba(168, 85, 247, 0.22), transparent 60%),
+        radial-gradient(750px 480px at 12% 100%, rgba(245, 158, 11, 0.12), transparent 60%),
+        #070412 !important;
+      color: #faf5ff !important;
       font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
       width: 100%;
@@ -37,9 +40,9 @@
     aside {
       width: 16.5rem;
       min-height: 100vh;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 28, 0.98) 100%) !important;
+      background: linear-gradient(180deg, rgba(24, 14, 48, 0.96) 0%, rgba(10, 6, 22, 0.99) 100%) !important;
       backdrop-filter: blur(14px);
-      border-right: 1px solid rgba(148, 163, 184, 0.14);
+      border-right: 1px solid rgba(250, 204, 21, 0.2);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -50,7 +53,7 @@
       padding: 2rem;
       overflow-y: auto;
       background: transparent !important;
-      color: #f8fafc !important;
+      color: #faf5ff !important;
     }
     .max-w-6xl { max-width: 74rem; margin: 0 auto; }
     .space-y-6 > * + * { margin-top: 1.5rem; }
@@ -92,32 +95,33 @@
     .max-w-lg { max-width: 32rem; }
     .rounded-lg { border-radius: 0.625rem; }
     .rounded-xl { border-radius: 1rem; }
-    .border { border: 1px solid rgba(148, 163, 184, 0.14); }
-    .border-b { border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
-    .border-t { border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .border { border: 1px solid rgba(250, 204, 21, 0.18); }
+    .border-b { border-bottom: 1px solid rgba(250, 204, 21, 0.15); }
+    .border-t { border-top: 1px solid rgba(250, 204, 21, 0.15); }
     .bg-slate-900 {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(11, 17, 32, 0.94) 100%) !important;
-      box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      background: linear-gradient(180deg, rgba(28, 16, 56, 0.9) 0%, rgba(14, 8, 29, 0.96) 100%) !important;
+      box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(250, 204, 21, 0.12);
     }
     .bg-slate-800 {
-      background: rgba(30, 41, 59, 0.82) !important;
-      color: #f1f5f9 !important;
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(46, 27, 88, 0.82) !important;
+      color: #fef3c7 !important;
+      border: 1px solid rgba(250, 204, 21, 0.24);
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
     }
-    .bg-slate-800:hover { background: rgba(51, 65, 85, 0.9) !important; border-color: rgba(148, 163, 184, 0.28); }
+    .bg-slate-800:hover { background: rgba(76, 29, 149, 0.9) !important; border-color: rgba(250, 204, 21, 0.45); }
     .bg-indigo-600 {
-      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-      color: #ffffff !important;
-      box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.65);
+      background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
+      color: #140a26 !important;
+      font-weight: 700;
+      box-shadow: 0 8px 22px -6px rgba(234, 179, 8, 0.55);
       transition: filter 0.15s ease, transform 0.15s ease;
     }
     .bg-indigo-600:hover { filter: brightness(1.08); }
     .text-white { color: #ffffff !important; }
-    .text-slate-300 { color: #cbd5e1 !important; }
-    .text-slate-400 { color: #94a3b8 !important; }
+    .text-slate-300 { color: #e9d5ff !important; }
+    .text-slate-400 { color: #c4b5fd !important; }
     .text-emerald-400 { color: #34d399 !important; }
-    .text-amber-400 { color: #fbbf24 !important; }
+    .text-amber-400 { color: #facc15 !important; }
     .text-rose-300 { color: #fda4af !important; }
     .text-xs { font-size: 0.75rem; letter-spacing: 0.01em; }
     .text-sm { font-size: 0.875rem; }
@@ -136,53 +140,168 @@
       border-radius: 0.65rem;
       border: 1px solid transparent;
       background: transparent;
-      color: #cbd5e1;
+      color: #e9d5ff;
       cursor: pointer;
       text-align: left;
       transition: all 0.15s ease;
     }
-    .nav-btn:hover { background: rgba(30, 41, 59, 0.65); color: #fff; }
+    .nav-btn:hover { background: rgba(88, 28, 135, 0.55); color: #fde047; }
     .nav-btn.bg-indigo-600 {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(79, 70, 229, 0.95)) !important;
-      border-color: rgba(165, 180, 252, 0.25);
-      color: #fff !important;
+      background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
+      border-color: rgba(254, 240, 138, 0.6);
+      color: #140a26 !important;
+      font-weight: 700;
     }
     input, select {
-      background: rgba(15, 23, 42, 0.9) !important;
-      color: #f8fafc !important;
-      border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      background: rgba(18, 10, 38, 0.92) !important;
+      color: #faf5ff !important;
+      border: 1px solid rgba(250, 204, 21, 0.25) !important;
       border-radius: 0.625rem;
       padding: 0.55rem 0.8rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     input:focus, select:focus {
       outline: none;
-      border-color: #818cf8 !important;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
     }
     table { width: 100%; border-collapse: collapse; }
     th {
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #94a3b8;
-      background: rgba(2, 6, 23, 0.45);
+      color: #facc15;
+      background: rgba(12, 6, 26, 0.65);
     }
-    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1); }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid rgba(250, 204, 21, 0.12); }
     tbody tr { transition: background 0.12s ease; }
-    tbody tr:hover { background: rgba(30, 41, 59, 0.35); }
-    input::placeholder { color: #64748b; }
+    tbody tr:hover { background: rgba(88, 28, 135, 0.32); }
+    input::placeholder { color: #a78bfa; }
     button { cursor: pointer; }
     button:active { transform: scale(0.98); }
   </style>
 </head>
-<!-- ... existing code ... -->
+<body>
+  <aside class="no-print">
+    <div>
+      <div class="p-5 border-b flex items-center gap-3">
+        <div class="bg-indigo-600 rounded-lg p-2 font-bold">LF</div>
+        <div>
+          <div class="font-bold text-white" id="brand-name">LedgerFlow</div>
+          <div class="text-xs text-slate-400">Royal Billing & Dues</div>
+        </div>
+      </div>
+      <nav class="p-3 space-y-1" id="nav-menu">
+        <button class="nav-btn bg-indigo-600" data-tab="dashboard"><i data-lucide="layout-grid"></i>Dashboard</button>
+        <button class="nav-btn" data-tab="bills"><i data-lucide="file-text"></i>Bills & Invoices</button>
+        <button class="nav-btn" data-tab="companies"><i data-lucide="building-2"></i>Companies</button>
+        <button class="nav-btn" data-tab="products"><i data-lucide="package"></i>Products</button>
+        <button class="nav-btn" data-tab="admin"><i data-lucide="shield-check"></i>Admin & Settings</button>
+      </nav>
+    </div>
+    <div class="p-4 border-t text-xs text-slate-400 flex items-center gap-2" id="sync-status">
+      <i data-lucide="cloud"></i><span>Cloud sync ready</span>
+    </div>
+  </aside>
+
+  <main>
+    <div class="max-w-6xl space-y-6">
+      <header class="flex flex-wrap items-center justify-between gap-4 no-print">
+        <div>
+          <h1 class="text-2xl font-bold text-white" id="page-title">Dashboard</h1>
+          <p class="text-sm text-slate-400" id="page-subtitle">Real-time billing, payments, and customer dues</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="export-btn" class="bg-slate-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
+            <i data-lucide="download"></i>Backup JSON
+          </button>
+          <button id="new-bill-btn" class="bg-indigo-600 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+            <i data-lucide="plus"></i>New Bill
+          </button>
+        </div>
+      </header>
+      <section id="app-content" class="space-y-6"></section>
+    </div>
+  </main>
+
+  <div id="modal-root" class="no-print"></div>
+  <div id="toast-root" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
     const STORAGE_KEY = 'ledgerflow_billing_data_v2';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'ledgerflow-default';
     const ADMIN_PIN = '2002';
-    let ADMIN_PIN_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    let ADMIN_PIN_HASH = '';
     const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', currency: '₹' };
-<!-- ... existing code ... -->
+
+    const state = {
+      activeTab: 'dashboard',
+      adminUnlocked: false,
+      failedAttempts: 0,
+      lockoutUntil: 0,
+      settings: { ...DEFAULT_SETTINGS },
+      companies: [
+        { id: 'c1', name: 'Apex Supplies', phone: '9876543210', gst: '21AAAAA0000A1Z5' }
+      ],
+      products: [
+        { id: 'p1', name: 'Premium Packaging Box', price: 120, unit: 'box' },
+        { id: 'p2', name: 'Thermal Label Roll', price: 250, unit: 'roll' }
+      ],
+      bills: [
+        {
+          id: 'b1',
+          invoiceNo: 'INV-1001',
+          companyId: 'c1',
+          date: '2026-12-19',
+          items: [{ productId: 'p1', name: 'Premium Packaging Box', qty: 10, price: 120 }],
+          total: 1200,
+          paid: 500
+        }
+      ]
+    };
+
+    const toast = (msg) => {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      el.className = 'toast-enter bg-slate-900 border px-4 py-2 rounded-lg text-sm text-amber-400';
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    };
+
+    const fmt = (n) => `${state.settings.currency || '₹'}${Number(n || 0).toLocaleString('en-IN')}`;
+
+    const saveLocal = () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          settings: state.settings,
+          companies: state.companies,
+          products: state.products,
+          bills: state.bills
+        }));
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    const loadData = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+        if (Array.isArray(parsed.companies)) state.companies = parsed.companies;
+        if (Array.isArray(parsed.products)) state.products = parsed.products;
+        if (Array.isArray(parsed.bills)) state.bills = parsed.bills;
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
     const hashPin = async (pin) => {
       if (window.crypto && window.crypto.subtle) {
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
@@ -195,7 +314,399 @@
       const computed = await hashPin(ADMIN_PIN);
       if (computed) ADMIN_PIN_HASH = computed;
     };
-<!-- ... existing code ... -->
+
+    let dbDocRef = null;
+    const syncCloud = async () => {
+      saveLocal();
+      if (!dbDocRef) return;
+      try {
+        await setDoc(dbDocRef, {
+          settings: { businessName: state.settings.businessName, currency: state.settings.currency },
+          companies: state.companies,
+          products: state.products,
+          bills: state.bills,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    const initCloudDatabase = async () => {
+      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      if (!firebaseConfig) return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        await signInAnonymously(auth);
+        onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          dbDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ledgerflow_state');
+          onSnapshot(dbDocRef, (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+            if (Array.isArray(d.companies)) state.companies = d.companies;
+            if (Array.isArray(d.products)) state.products = d.products;
+            if (Array.isArray(d.bills)) state.bills = d.bills;
+            document.getElementById('sync-status').innerHTML = '<i data-lucide="cloud-check"></i><span>Connected to Cloud DB</span>';
+            render();
+          });
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    const renderDashboard = () => {
+      const totalBilled = state.bills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const totalPaid = state.bills.reduce((s, b) => s + Number(b.paid || 0), 0);
+      const totalDue = Math.max(0, totalBilled - totalPaid);
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-3">
+          <div class="bg-slate-900 rounded-xl p-5 border">
+            <div class="text-xs text-slate-400">Total Billed</div>
+            <div class="text-2xl font-bold text-white mt-1">${fmt(totalBilled)}</div>
+          </div>
+          <div class="bg-slate-900 rounded-xl p-5 border">
+            <div class="text-xs text-slate-400">Total Collected</div>
+            <div class="text-2xl font-bold text-emerald-400 mt-1">${fmt(totalPaid)}</div>
+          </div>
+          <div class="bg-slate-900 rounded-xl p-5 border">
+            <div class="text-xs text-slate-400">Pending Dues</div>
+            <div class="text-2xl font-bold text-amber-400 mt-1">${fmt(totalDue)}</div>
+          </div>
+        </div>
+        <div class="bg-slate-900 rounded-xl border overflow-hidden">
+          <div class="p-4 border-b font-semibold">Recent Bills</div>
+          <table>
+            <thead>
+              <tr>
+                <th class="text-left">Invoice</th>
+                <th class="text-left">Company</th>
+                <th class="text-left">Date</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Paid</th>
+                <th class="text-right">Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.bills.map((b) => {
+                const c = state.companies.find((x) => x.id === b.companyId);
+                const due = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+                return `
+                  <tr>
+                    <td class="font-medium">${b.invoiceNo}</td>
+                    <td>${c ? c.name : 'Walk-in'}</td>
+                    <td class="text-slate-400">${b.date}</td>
+                    <td class="text-right">${fmt(b.total)}</td>
+                    <td class="text-right text-emerald-400">${fmt(b.paid)}</td>
+                    <td class="text-right text-amber-400">${fmt(due)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    const renderBills = () => `
+      <div class="bg-slate-900 rounded-xl border overflow-hidden">
+        <table>
+          <thead>
+            <tr>
+              <th class="text-left">Invoice</th>
+              <th class="text-left">Company</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Due</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.bills.map((b) => {
+              const c = state.companies.find((x) => x.id === b.companyId);
+              const due = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+              return `
+                <tr>
+                  <td class="font-medium">${b.invoiceNo}</td>
+                  <td>${c ? c.name : 'Walk-in'}</td>
+                  <td class="text-right">${fmt(b.total)}</td>
+                  <td class="text-right text-amber-400">${fmt(due)}</td>
+                  <td class="text-right">
+                    <button class="bg-slate-800 px-3 py-1 rounded-lg text-xs" data-pay="${b.id}">Record Payment</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const renderCompanies = () => `
+      <div class="grid grid-cols-1 md:grid-cols-2">
+        <form id="company-form" class="bg-slate-900 rounded-xl p-5 border space-y-3">
+          <div class="font-semibold">Add Company</div>
+          <input id="comp-name" class="w-full" placeholder="Company Name" required />
+          <input id="comp-phone" class="w-full" placeholder="Phone Number" />
+          <input id="comp-gst" class="w-full" placeholder="GSTIN (optional)" />
+          <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Company</button>
+        </form>
+        <div class="bg-slate-900 rounded-xl p-5 border space-y-3">
+          <div class="font-semibold">Companies (${state.companies.length})</div>
+          ${state.companies.map((c) => `
+            <div class="p-3 rounded-lg border flex items-center justify-between">
+              <div>
+                <div class="font-medium">${c.name}</div>
+                <div class="text-xs text-slate-400">${c.phone || ''} ${c.gst ? '• ' + c.gst : ''}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const renderProducts = () => `
+      <div class="grid grid-cols-1 md:grid-cols-2">
+        <form id="product-form" class="bg-slate-900 rounded-xl p-5 border space-y-3">
+          <div class="font-semibold">Add Product</div>
+          <input id="prod-name" class="w-full" placeholder="Product Name" required />
+          <input id="prod-price" type="number" class="w-full" placeholder="Price" required />
+          <input id="prod-unit" class="w-full" placeholder="Unit (e.g. pcs, box)" value="pcs" />
+          <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Product</button>
+        </form>
+        <div class="bg-slate-900 rounded-xl p-5 border space-y-3">
+          <div class="font-semibold">Products (${state.products.length})</div>
+          ${state.products.map((p) => `
+            <div class="p-3 rounded-lg border flex items-center justify-between">
+              <div>
+                <div class="font-medium">${p.name}</div>
+                <div class="text-xs text-slate-400">${fmt(p.price)} / ${p.unit}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const renderAdmin = () => {
+      const now = Date.now();
+      if (!state.adminUnlocked) {
+        const lockedOut = now < state.lockoutUntil;
+        const secLeft = Math.ceil((state.lockoutUntil - now) / 1000);
+        return `
+          <div class="bg-slate-900 rounded-xl p-6 border max-w-md space-y-4">
+            <div class="font-semibold text-lg text-amber-400">Admin Panel Locked</div>
+            <p class="text-sm text-slate-400">Enter the Admin PIN to manage royal business settings.</p>
+            <form id="pin-form" class="space-y-3">
+              <input id="admin-pin-input" type="password" inputmode="numeric" class="w-full" placeholder="Enter PIN" ${lockedOut ? 'disabled' : ''} required />
+              <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm w-full" ${lockedOut ? 'disabled' : ''}>
+                ${lockedOut ? `Locked (${secLeft}s)` : 'Unlock Admin Panel'}
+              </button>
+            </form>
+          </div>
+        `;
+      }
+      return `
+        <div class="bg-slate-900 rounded-xl p-6 border max-w-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="font-semibold text-lg text-amber-400">System Settings</div>
+            <button id="lock-admin-btn" class="bg-slate-800 px-3 py-1 rounded-lg text-xs">Lock Panel</button>
+          </div>
+          <form id="settings-form" class="space-y-3">
+            <div>
+              <label class="text-xs text-slate-400">Business Name</label>
+              <input id="set-business" class="w-full mt-1" value="${state.settings.businessName}" required />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400">Currency Symbol</label>
+              <input id="set-currency" class="w-full mt-1" value="${state.settings.currency}" required />
+            </div>
+            <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Settings</button>
+          </form>
+        </div>
+      `;
+    };
+
+    const openNewBillModal = () => {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <form id="new-bill-form" class="bg-slate-900 border rounded-xl p-6 w-full max-w-md space-y-4">
+            <div class="font-bold text-lg text-amber-400">Create New Bill</div>
+            <select id="bill-company" class="w-full">
+              ${state.companies.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}
+            </select>
+            <select id="bill-product" class="w-full">
+              ${state.products.map((p) => `<option value="${p.id}">${p.name} (${fmt(p.price)})</option>`).join('')}
+            </select>
+            <input id="bill-qty" type="number" min="1" value="1" class="w-full" placeholder="Quantity" required />
+            <input id="bill-paid" type="number" min="0" value="0" class="w-full" placeholder="Paid Amount" />
+            <div class="flex justify-end gap-2">
+              <button type="button" id="close-modal" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
+              <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Bill</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.getElementById('close-modal').onclick = () => { document.getElementById('modal-root').innerHTML = ''; };
+      document.getElementById('new-bill-form').onsubmit = (e) => {
+        e.preventDefault();
+        const companyId = document.getElementById('bill-company').value;
+        const product = state.products.find((p) => p.id === document.getElementById('bill-product').value);
+        const qty = Math.max(1, Number(document.getElementById('bill-qty').value || 1));
+        const paid = Math.max(0, Number(document.getElementById('bill-paid').value || 0));
+        const total = (product ? product.price : 0) * qty;
+        state.bills.unshift({
+          id: 'b' + Date.now(),
+          invoiceNo: 'INV-' + (1000 + state.bills.length + 1),
+          companyId,
+          date: new Date().toISOString().slice(0, 10),
+          items: product ? [{ productId: product.id, name: product.name, qty, price: product.price }] : [],
+          total,
+          paid
+        });
+        syncCloud();
+        document.getElementById('modal-root').innerHTML = '';
+        toast('Bill created');
+        render();
+      };
+    };
+
+    const bindEvents = () => {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('bg-indigo-600', b === btn));
+          render();
+        };
+      });
+
+      document.getElementById('new-bill-btn').onclick = openNewBillModal;
+      document.getElementById('export-btn').onclick = () => {
+        const blob = new Blob([JSON.stringify({ settings: state.settings, companies: state.companies, products: state.products, bills: state.bills }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ledgerflow-backup.json';
+        a.click();
+        toast('Backup downloaded');
+      };
+
+      const compForm = document.getElementById('company-form');
+      if (compForm) {
+        compForm.onsubmit = (e) => {
+          e.preventDefault();
+          state.companies.push({
+            id: 'c' + Date.now(),
+            name: document.getElementById('comp-name').value.trim(),
+            phone: document.getElementById('comp-phone').value.trim(),
+            gst: document.getElementById('comp-gst').value.trim()
+          });
+          syncCloud();
+          toast('Company added');
+          render();
+        };
+      }
+
+      const prodForm = document.getElementById('product-form');
+      if (prodForm) {
+        prodForm.onsubmit = (e) => {
+          e.preventDefault();
+          state.products.push({
+            id: 'p' + Date.now(),
+            name: document.getElementById('prod-name').value.trim(),
+            price: Number(document.getElementById('prod-price').value || 0),
+            unit: document.getElementById('prod-unit').value.trim() || 'pcs'
+          });
+          syncCloud();
+          toast('Product added');
+          render();
+        };
+      }
+
+      document.querySelectorAll('[data-pay]').forEach((btn) => {
+        btn.onclick = () => {
+          const bill = state.bills.find((b) => b.id === btn.dataset.pay);
+          if (!bill) return;
+          bill.paid = bill.total;
+          syncCloud();
+          toast(`Marked ${bill.invoiceNo} as paid`);
+          render();
+        };
+      });
+
+      const pinForm = document.getElementById('pin-form');
+      if (pinForm) {
+        pinForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const pin = document.getElementById('admin-pin-input').value.trim();
+          const digest = await hashPin(pin);
+          if ((digest && digest === ADMIN_PIN_HASH) || (!digest && pin === ADMIN_PIN)) {
+            state.adminUnlocked = true;
+            state.failedAttempts = 0;
+            toast('Admin panel unlocked');
+          } else {
+            state.failedAttempts += 1;
+            if (state.failedAttempts >= 5) {
+              state.lockoutUntil = Date.now() + 30000;
+              state.failedAttempts = 0;
+              toast('Too many attempts. Locked for 30s');
+            } else {
+              toast('Incorrect PIN');
+            }
+          }
+          render();
+        };
+      }
+
+      const lockBtn = document.getElementById('lock-admin-btn');
+      if (lockBtn) {
+        lockBtn.onclick = () => {
+          state.adminUnlocked = false;
+          toast('Admin panel locked');
+          render();
+        };
+      }
+
+      const setForm = document.getElementById('settings-form');
+      if (setForm) {
+        setForm.onsubmit = (e) => {
+          e.preventDefault();
+          state.settings.businessName = document.getElementById('set-business').value.trim() || DEFAULT_SETTINGS.businessName;
+          state.settings.currency = document.getElementById('set-currency').value.trim() || DEFAULT_SETTINGS.currency;
+          syncCloud();
+          toast('Settings saved');
+          render();
+        };
+      }
+    };
+
+    const render = () => {
+      document.getElementById('brand-name').textContent = state.settings.businessName || 'LedgerFlow';
+      const titles = {
+        dashboard: ['Dashboard', 'Real-time billing, payments, and customer dues'],
+        bills: ['Bills & Invoices', 'Manage invoices and record payments'],
+        companies: ['Companies', 'Customer & vendor directory'],
+        products: ['Products', 'Catalog and pricing'],
+        admin: ['Admin & Settings', 'Royal business configuration']
+      };
+      const [title, sub] = titles[state.activeTab] || titles.dashboard;
+      document.getElementById('page-title').textContent = title;
+      document.getElementById('page-subtitle').textContent = sub;
+
+      const views = {
+        dashboard: renderDashboard,
+        bills: renderBills,
+        companies: renderCompanies,
+        products: renderProducts,
+        admin: renderAdmin
+      };
+      document.getElementById('app-content').innerHTML = (views[state.activeTab] || renderDashboard)();
+      bindEvents();
+      if (window.lucide) window.lucide.createIcons();
+    };
+
     loadData();
     initAdminPinHash();
     render();
