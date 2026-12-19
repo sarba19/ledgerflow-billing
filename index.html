@@ -428,6 +428,10 @@
             ${state.bills.map((b) => {
               const c = state.companies.find((x) => x.id === b.companyId);
               const due = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+              const adminActions = state.adminUnlocked ? `
+                <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs" data-edit-bill="${b.id}">Edit</button>
+                <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs text-rose-300" data-del-bill="${b.id}">Delete</button>
+              ` : '';
               return `
                 <tr>
                   <td class="font-medium">${b.invoiceNo}</td>
@@ -435,7 +439,10 @@
                   <td class="text-right">${fmt(b.total)}</td>
                   <td class="text-right text-amber-400">${fmt(due)}</td>
                   <td class="text-right">
-                    <button class="bg-slate-800 px-3 py-1 rounded-lg text-xs" data-pay="${b.id}">Record Payment</button>
+                    <div class="flex items-center justify-end gap-2">
+                      <button class="bg-slate-800 px-3 py-1 rounded-lg text-xs" data-pay="${b.id}">Record Payment</button>
+                      ${adminActions}
+                    </div>
                   </td>
                 </tr>
               `;
@@ -457,11 +464,17 @@
         <div class="bg-slate-900 rounded-xl p-5 border space-y-3">
           <div class="font-semibold">Companies (${state.companies.length})</div>
           ${state.companies.map((c) => `
-            <div class="p-3 rounded-lg border flex items-center justify-between">
+            <div class="p-3 rounded-lg border flex items-center justify-between gap-2">
               <div>
                 <div class="font-medium">${c.name}</div>
                 <div class="text-xs text-slate-400">${c.phone || ''} ${c.gst ? '• ' + c.gst : ''}</div>
               </div>
+              ${state.adminUnlocked ? `
+                <div class="flex items-center gap-2">
+                  <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs" data-edit-comp="${c.id}">Edit</button>
+                  <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs text-rose-300" data-del-comp="${c.id}">Delete</button>
+                </div>
+              ` : ''}
             </div>
           `).join('')}
         </div>
@@ -480,11 +493,17 @@
         <div class="bg-slate-900 rounded-xl p-5 border space-y-3">
           <div class="font-semibold">Products (${state.products.length})</div>
           ${state.products.map((p) => `
-            <div class="p-3 rounded-lg border flex items-center justify-between">
+            <div class="p-3 rounded-lg border flex items-center justify-between gap-2">
               <div>
                 <div class="font-medium">${p.name}</div>
                 <div class="text-xs text-slate-400">${fmt(p.price)} / ${p.unit}</div>
               </div>
+              ${state.adminUnlocked ? `
+                <div class="flex items-center gap-2">
+                  <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs" data-edit-prod="${p.id}">Edit</button>
+                  <button class="bg-slate-800 px-2.5 py-1 rounded-lg text-xs text-rose-300" data-del-prod="${p.id}">Delete</button>
+                </div>
+              ` : ''}
             </div>
           `).join('')}
         </div>
@@ -632,6 +651,140 @@
           bill.paid = bill.total;
           syncCloud();
           toast(`Marked ${bill.invoiceNo} as paid`);
+          render();
+        };
+      });
+
+      // Admin-only edit & delete actions for bills, companies, and products
+      const requireAdmin = () => {
+        if (state.adminUnlocked) return true;
+        toast('Admin PIN required to edit or delete');
+        return false;
+      };
+
+      document.querySelectorAll('[data-edit-bill]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          const bill = state.bills.find((b) => b.id === btn.dataset.editBill);
+          if (!bill) return;
+          document.getElementById('modal-root').innerHTML = `
+            <div class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+              <form id="edit-bill-form" class="bg-slate-900 border rounded-xl p-6 w-full max-w-md space-y-4">
+                <div class="font-bold text-lg text-amber-400">Edit Bill (${bill.invoiceNo})</div>
+                <input id="edit-bill-total" type="number" min="0" value="${bill.total}" class="w-full" required />
+                <input id="edit-bill-paid" type="number" min="0" value="${bill.paid}" class="w-full" required />
+                <div class="flex justify-end gap-2">
+                  <button type="button" id="close-edit-bill" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
+                  <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Update Bill</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.getElementById('close-edit-bill').onclick = () => { document.getElementById('modal-root').innerHTML = ''; };
+          document.getElementById('edit-bill-form').onsubmit = (e) => {
+            e.preventDefault();
+            bill.total = Math.max(0, Number(document.getElementById('edit-bill-total').value || 0));
+            bill.paid = Math.max(0, Number(document.getElementById('edit-bill-paid').value || 0));
+            syncCloud();
+            document.getElementById('modal-root').innerHTML = '';
+            toast(`Updated ${bill.invoiceNo}`);
+            render();
+          };
+        };
+      });
+
+      document.querySelectorAll('[data-del-bill]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          state.bills = state.bills.filter((b) => b.id !== btn.dataset.delBill);
+          syncCloud();
+          toast('Bill deleted');
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-edit-comp]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          const comp = state.companies.find((c) => c.id === btn.dataset.editComp);
+          if (!comp) return;
+          document.getElementById('modal-root').innerHTML = `
+            <div class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+              <form id="edit-comp-form" class="bg-slate-900 border rounded-xl p-6 w-full max-w-md space-y-4">
+                <div class="font-bold text-lg text-amber-400">Edit Company</div>
+                <input id="edit-comp-name" value="${comp.name}" class="w-full" required />
+                <input id="edit-comp-phone" value="${comp.phone || ''}" class="w-full" />
+                <input id="edit-comp-gst" value="${comp.gst || ''}" class="w-full" />
+                <div class="flex justify-end gap-2">
+                  <button type="button" id="close-edit-comp" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
+                  <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Update Company</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.getElementById('close-edit-comp').onclick = () => { document.getElementById('modal-root').innerHTML = ''; };
+          document.getElementById('edit-comp-form').onsubmit = (e) => {
+            e.preventDefault();
+            comp.name = document.getElementById('edit-comp-name').value.trim() || comp.name;
+            comp.phone = document.getElementById('edit-comp-phone').value.trim();
+            comp.gst = document.getElementById('edit-comp-gst').value.trim();
+            syncCloud();
+            document.getElementById('modal-root').innerHTML = '';
+            toast('Company updated');
+            render();
+          };
+        };
+      });
+
+      document.querySelectorAll('[data-del-comp]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          state.companies = state.companies.filter((c) => c.id !== btn.dataset.delComp);
+          syncCloud();
+          toast('Company deleted');
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-edit-prod]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          const prod = state.products.find((p) => p.id === btn.dataset.editProd);
+          if (!prod) return;
+          document.getElementById('modal-root').innerHTML = `
+            <div class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+              <form id="edit-prod-form" class="bg-slate-900 border rounded-xl p-6 w-full max-w-md space-y-4">
+                <div class="font-bold text-lg text-amber-400">Edit Product</div>
+                <input id="edit-prod-name" value="${prod.name}" class="w-full" required />
+                <input id="edit-prod-price" type="number" value="${prod.price}" class="w-full" required />
+                <input id="edit-prod-unit" value="${prod.unit}" class="w-full" required />
+                <div class="flex justify-end gap-2">
+                  <button type="button" id="close-edit-prod" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
+                  <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Update Product</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.getElementById('close-edit-prod').onclick = () => { document.getElementById('modal-root').innerHTML = ''; };
+          document.getElementById('edit-prod-form').onsubmit = (e) => {
+            e.preventDefault();
+            prod.name = document.getElementById('edit-prod-name').value.trim() || prod.name;
+            prod.price = Number(document.getElementById('edit-prod-price').value || 0);
+            prod.unit = document.getElementById('edit-prod-unit').value.trim() || 'pcs';
+            syncCloud();
+            document.getElementById('modal-root').innerHTML = '';
+            toast('Product updated');
+            render();
+          };
+        };
+      });
+
+      document.querySelectorAll('[data-del-prod]').forEach((btn) => {
+        btn.onclick = () => {
+          if (!requireAdmin()) return;
+          state.products = state.products.filter((p) => p.id !== btn.dataset.delProd);
+          syncCloud();
+          toast('Product deleted');
           render();
         };
       });
