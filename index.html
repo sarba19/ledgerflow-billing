@@ -248,8 +248,8 @@
         { id: 'c1', name: 'Apex Supplies', phone: '9876543210', gst: '21AAAAA0000A1Z5' }
       ],
       products: [
-        { id: 'p1', name: 'Premium Packaging Box', price: 120, unit: 'box' },
-        { id: 'p2', name: 'Thermal Label Roll', price: 250, unit: 'roll' }
+        { id: 'p1', name: 'Premium Packaging Box', price: 120, unit: 'box', stock: 40 },
+        { id: 'p2', name: 'Thermal Label Roll', price: 250, unit: 'roll', stock: 40 }
       ],
       bills: [
         {
@@ -487,17 +487,20 @@
         <form id="product-form" class="bg-slate-900 rounded-xl p-5 border space-y-3">
           <div class="font-semibold">Add Product</div>
           <input id="prod-name" class="w-full" placeholder="Product Name" required />
-          <input id="prod-price" type="number" class="w-full" placeholder="Price" required />
+          <input id="prod-price" type="number" min="0" class="w-full" placeholder="Price" required />
+          <input id="prod-stock" type="number" min="0" value="40" class="w-full" placeholder="Stock Quantity" required />
           <input id="prod-unit" class="w-full" placeholder="Unit (e.g. pcs, box)" value="pcs" />
           <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Product</button>
         </form>
         <div class="bg-slate-900 rounded-xl p-5 border space-y-3">
           <div class="font-semibold">Products (${state.products.length})</div>
-          ${state.products.map((p) => `
+          ${state.products.map((p) => {
+            const stock = Math.max(0, Number(p.stock ?? 0));
+            return `
             <div class="p-3 rounded-lg border flex items-center justify-between gap-2">
               <div>
                 <div class="font-medium">${p.name}</div>
-                <div class="text-xs text-slate-400">${fmt(p.price)} / ${p.unit}</div>
+                <div class="text-xs text-slate-400">${fmt(p.price)} / ${p.unit} • <span class="${stock > 0 ? 'text-emerald-400' : 'text-rose-300'}">${stock} in stock</span></div>
               </div>
               ${state.adminUnlocked ? `
                 <div class="flex items-center gap-2">
@@ -506,7 +509,8 @@
                 </div>
               ` : ''}
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -559,37 +563,73 @@
               ${state.companies.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}
             </select>
             <select id="bill-product" class="w-full">
-              ${state.products.map((p) => `<option value="${p.id}">${p.name} (${fmt(p.price)})</option>`).join('')}
+              ${state.products.map((p) => {
+                const stock = Math.max(0, Number(p.stock ?? 0));
+                return `<option value="${p.id}" data-stock="${stock}">${p.name} (${fmt(p.price)} • ${stock} left)</option>`;
+              }).join('')}
             </select>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Available Stock</span>
+              <span id="bill-stock-label" class="text-emerald-400 font-semibold">0</span>
+            </div>
             <input id="bill-qty" type="number" min="1" value="1" class="w-full" placeholder="Quantity" required />
             <input id="bill-paid" type="number" min="0" value="0" class="w-full" placeholder="Paid Amount" />
             <div class="flex justify-end gap-2">
               <button type="button" id="close-modal" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
-              <button class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Bill</button>
+              <button id="save-bill-btn" class="bg-indigo-600 px-4 py-2 rounded-lg text-sm">Save Bill</button>
             </div>
           </form>
         </div>
       `;
+      const productSelect = document.getElementById('bill-product');
+      const qtyInput = document.getElementById('bill-qty');
+      const stockLabel = document.getElementById('bill-stock-label');
+      const saveBtn = document.getElementById('save-bill-btn');
+
+      const syncStockLimit = () => {
+        const product = state.products.find((p) => p.id === productSelect.value);
+        const stock = Math.max(0, Number(product?.stock ?? 0));
+        stockLabel.textContent = `${stock} ${product?.unit || 'pcs'}`;
+        stockLabel.className = stock > 0 ? 'text-emerald-400 font-semibold' : 'text-rose-300 font-semibold';
+        qtyInput.max = String(Math.max(1, stock));
+        qtyInput.disabled = stock === 0;
+        saveBtn.disabled = stock === 0;
+        if (stock > 0 && Number(qtyInput.value) > stock) qtyInput.value = String(stock);
+      };
+
+      syncStockLimit();
+      productSelect.onchange = syncStockLimit;
       document.getElementById('close-modal').onclick = () => { document.getElementById('modal-root').innerHTML = ''; };
       document.getElementById('new-bill-form').onsubmit = (e) => {
         e.preventDefault();
         const companyId = document.getElementById('bill-company').value;
-        const product = state.products.find((p) => p.id === document.getElementById('bill-product').value);
-        const qty = Math.max(1, Number(document.getElementById('bill-qty').value || 1));
+        const product = state.products.find((p) => p.id === productSelect.value);
+        const availableStock = Math.max(0, Number(product?.stock ?? 0));
+        const qty = Math.max(1, Number(qtyInput.value || 1));
+        if (!product || availableStock <= 0) {
+          toast('Selected product is out of stock');
+          return;
+        }
+        if (qty > availableStock) {
+          toast(`Only ${availableStock} ${product.unit || 'pcs'} in stock`);
+          qtyInput.value = String(availableStock);
+          return;
+        }
         const paid = Math.max(0, Number(document.getElementById('bill-paid').value || 0));
-        const total = (product ? product.price : 0) * qty;
+        const total = product.price * qty;
+        product.stock = availableStock - qty;
         state.bills.unshift({
           id: 'b' + Date.now(),
           invoiceNo: 'INV-' + (1000 + state.bills.length + 1),
           companyId,
           date: new Date().toISOString().slice(0, 10),
-          items: product ? [{ productId: product.id, name: product.name, qty, price: product.price }] : [],
+          items: [{ productId: product.id, name: product.name, qty, price: product.price }],
           total,
           paid
         });
         syncCloud();
         document.getElementById('modal-root').innerHTML = '';
-        toast('Bill created');
+        toast('Bill created and stock updated');
         render();
       };
     };
@@ -637,6 +677,7 @@
             id: 'p' + Date.now(),
             name: document.getElementById('prod-name').value.trim(),
             price: Number(document.getElementById('prod-price').value || 0),
+            stock: Math.max(0, Number(document.getElementById('prod-stock').value || 0)),
             unit: document.getElementById('prod-unit').value.trim() || 'pcs'
           });
           syncCloud();
@@ -831,9 +872,16 @@
       document.querySelectorAll('[data-del-bill]').forEach((btn) => {
         btn.onclick = () => {
           if (!requireAdmin()) return;
+          const bill = state.bills.find((b) => b.id === btn.dataset.delBill);
+          if (bill && Array.isArray(bill.items)) {
+            bill.items.forEach((item) => {
+              const prod = state.products.find((p) => p.id === item.productId);
+              if (prod) prod.stock = Math.max(0, Number(prod.stock ?? 0)) + Number(item.qty || 0);
+            });
+          }
           state.bills = state.bills.filter((b) => b.id !== btn.dataset.delBill);
           syncCloud();
-          toast('Bill deleted');
+          toast('Bill deleted and stock restored');
           render();
         };
       });
@@ -886,12 +934,14 @@
           if (!requireAdmin()) return;
           const prod = state.products.find((p) => p.id === btn.dataset.editProd);
           if (!prod) return;
+          const currentStock = Math.max(0, Number(prod.stock ?? 0));
           document.getElementById('modal-root').innerHTML = `
             <div class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
               <form id="edit-prod-form" class="bg-slate-900 border rounded-xl p-6 w-full max-w-md space-y-4">
                 <div class="font-bold text-lg text-amber-400">Edit Product</div>
                 <input id="edit-prod-name" value="${prod.name}" class="w-full" required />
-                <input id="edit-prod-price" type="number" value="${prod.price}" class="w-full" required />
+                <input id="edit-prod-price" type="number" min="0" value="${prod.price}" class="w-full" required />
+                <input id="edit-prod-stock" type="number" min="0" value="${currentStock}" class="w-full" required />
                 <input id="edit-prod-unit" value="${prod.unit}" class="w-full" required />
                 <div class="flex justify-end gap-2">
                   <button type="button" id="close-edit-prod" class="bg-slate-800 px-4 py-2 rounded-lg text-sm">Cancel</button>
@@ -905,6 +955,7 @@
             e.preventDefault();
             prod.name = document.getElementById('edit-prod-name').value.trim() || prod.name;
             prod.price = Number(document.getElementById('edit-prod-price').value || 0);
+            prod.stock = Math.max(0, Number(document.getElementById('edit-prod-stock').value || 0));
             prod.unit = document.getElementById('edit-prod-unit').value.trim() || 'pcs';
             syncCloud();
             document.getElementById('modal-root').innerHTML = '';
