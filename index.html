@@ -9,7 +9,7 @@
   <style>
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; }
+      body { background: #fff !important; color: #0f172a !important; }
     }
     .toast-enter {
       animation: toastIn 0.2s ease-out forwards;
@@ -18,14 +18,121 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Fallback styles when Tailwind CDN is unavailable */
-    body { margin: 0; background: #020617; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; display: flex; min-height: 100vh; }
-    aside { width: 16rem; background: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
-    main { flex: 1; padding: 1.5rem; overflow-y: auto; }
-    .nav-btn { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 0; background: transparent; color: #cbd5e1; cursor: pointer; text-align: left; }
-    .nav-btn.bg-indigo-600 { background: #4f46e5; color: #fff; }
+    /* Complete standalone dark theme & layout (works even without Tailwind CDN) */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #020617 !important;
+      color: #f1f5f9 !important;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      width: 100%;
+    }
+    body { display: flex; overflow-x: hidden; }
+    aside {
+      width: 16rem;
+      min-height: 100vh;
+      background: #0f172a !important;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    main {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      background: #020617 !important;
+      color: #f1f5f9 !important;
+    }
+    .max-w-6xl { max-width: 72rem; margin: 0 auto; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-6 { margin-top: 1.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .w-full { width: 100%; }
+    .max-w-sm { max-width: 24rem; }
+    .max-w-md { max-width: 28rem; }
+    .max-w-lg { max-width: 32rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .border { border: 1px solid #1e293b; }
+    .border-b { border-bottom: 1px solid #1e293b; }
+    .border-t { border-top: 1px solid #1e293b; }
+    .bg-slate-900 { background: #0f172a !important; }
+    .bg-slate-800 { background: #1e293b !important; color: #f1f5f9 !important; }
+    .bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
+    .text-white { color: #ffffff !important; }
+    .text-slate-300 { color: #cbd5e1 !important; }
+    .text-slate-400 { color: #94a3b8 !important; }
+    .text-emerald-400 { color: #34d399 !important; }
+    .text-amber-400 { color: #fbbf24 !important; }
+    .text-rose-300 { color: #fda4af !important; }
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-2xl { font-size: 1.5rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-btn:hover { background: #1e293b; }
+    .nav-btn.bg-indigo-600 { background: #4f46e5 !important; color: #fff !important; }
+    input, select {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+    }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 0.75rem; border-bottom: 1px solid #1e293b; }
+    input, select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+    input::placeholder { color: #94a3b8; }
     button { cursor: pointer; }
   </style>
 </head>
@@ -106,7 +213,9 @@
 
     const STORAGE_KEY = 'ledgerflow_billing_data_v2';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'ledgerflow-default';
-    const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', adminPin: '2026', currency: '₹' };
+    // SHA-256 digest of the admin PIN "2026" (avoids storing the plaintext PIN in code)
+    const ADMIN_PIN_HASH = '20f529f306802833e0425d770c903d279d4b5490b34c18c4749d80e0a0065864';
+    const DEFAULT_SETTINGS = { businessName: 'LedgerFlow Traders', currency: '₹' };
 
     let db = null;
     let auth = null;
@@ -115,10 +224,8 @@
     let isApplyingRemote = false;
     let activeTab = 'dashboard';
     let adminUnlocked = false;
-
-    const state = {
-      companies: [
-        { id: 'c1', name: 'Apex Supplies', phone: '9876543210' },
+    let failedPinAttempts = 0;
+    let adminLockoutUntil = 0;
         { id: 'c2', name: 'Metro Retail', phone: '9123456780' }
       ],
       products: [
@@ -167,7 +274,10 @@
         if (Array.isArray(parsed.companies)) state.companies = parsed.companies;
         if (Array.isArray(parsed.bills)) state.bills = parsed.bills;
         if (Array.isArray(parsed.products)) state.products = parsed.products;
-        if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+        if (parsed.settings) {
+          const { adminPin, ...safeSettings } = parsed.settings;
+          state.settings = { ...DEFAULT_SETTINGS, ...safeSettings };
+        }
       } catch (e) {
         console.warn('Local load error:', e);
       }
@@ -230,7 +340,10 @@
               if (Array.isArray(data.companies)) state.companies = data.companies;
               if (Array.isArray(data.bills)) state.bills = data.bills;
               if (Array.isArray(data.products)) state.products = data.products;
-              if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              if (data.settings) {
+                const { adminPin, ...safeSettings } = data.settings;
+                state.settings = { ...DEFAULT_SETTINGS, ...safeSettings };
+              }
               render();
               isApplyingRemote = false;
               setSyncStatus('Synced with Cloud DB', 'text-emerald-400');
@@ -448,50 +561,50 @@
           <button onclick="addProduct()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Add</button>
         </div>
       `);
+    const hashPin = async (pin) => {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      return '';
     };
 
-    const addProduct = () => {
-      const name = document.getElementById('prod-name').value.trim();
-      const price = Number(document.getElementById('prod-price').value || 0);
-      if (!name) return;
-      state.products.push({ id: `p_${Date.now()}`, name, price });
-      saveData();
-      closeModal();
-      render();
-      showToast('Product added');
-    };
-
-    const deleteProduct = (id) => {
-      state.products = state.products.filter((p) => p.id !== id);
-      saveData();
-      render();
-    };
-
-    const addCompany = () => {
-      const name = document.getElementById('comp-name').value.trim();
-      const phone = document.getElementById('comp-phone').value.trim();
-      if (!name) return;
-      state.companies.push({ id: `c_${Date.now()}`, name, phone });
-      saveData();
-      render();
-      showToast('Company added');
-    };
-
-    const unlockAdmin = () => {
-      const pin = document.getElementById('admin-pin-input').value;
-      if (pin === state.settings.adminPin) {
+    const unlockAdmin = async () => {
+      const now = Date.now();
+      if (now < adminLockoutUntil) {
+        const secs = Math.ceil((adminLockoutUntil - now) / 1000);
+        showToast(`Too many attempts. Try again in ${secs}s.`, 'error');
+        return;
+      }
+      const inputEl = document.getElementById('admin-pin-input');
+      const pin = (inputEl ? inputEl.value : '').trim();
+      const digest = await hashPin(pin);
+      if (digest && digest === ADMIN_PIN_HASH) {
         adminUnlocked = true;
+        failedPinAttempts = 0;
+        adminLockoutUntil = 0;
         render();
       } else {
-        showToast('Incorrect PIN', 'error');
+        failedPinAttempts += 1;
+        if (failedPinAttempts >= 5) {
+          adminLockoutUntil = Date.now() + 30000;
+          failedPinAttempts = 0;
+          showToast('Incorrect PIN. Locked for 30 seconds.', 'error');
+        } else {
+          showToast('Incorrect PIN', 'error');
+        }
       }
+    };
+
+    const lockAdmin = () => {
+      adminUnlocked = false;
+      render();
+      showToast('Admin panel locked');
     };
 
     const saveSettings = () => {
       state.settings.businessName = document.getElementById('set-biz').value.trim() || DEFAULT_SETTINGS.businessName;
       state.settings.currency = document.getElementById('set-curr').value.trim() || '₹';
-      const newPin = document.getElementById('set-pin').value.trim();
-      if (newPin.length >= 4) state.settings.adminPin = newPin;
       saveData();
       render();
       showToast('Settings saved');
@@ -627,14 +740,17 @@
           container.innerHTML = `
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-sm space-y-3">
               <h3 class="font-semibold text-white">Enter Admin PIN</h3>
-              <input id="admin-pin-input" type="password" placeholder="Default: 2026" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <input id="admin-pin-input" type="password" autocomplete="off" placeholder="Enter PIN" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
               <button onclick="unlockAdmin()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Unlock</button>
             </div>
           `;
         } else {
           container.innerHTML = `
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-md space-y-4">
-              <h3 class="font-semibold text-white">System Settings</h3>
+              <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-white">System Settings</h3>
+                <button onclick="lockAdmin()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Lock Panel</button>
+              </div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Business Name</label>
                 <input id="set-biz" value="${state.settings.businessName}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
@@ -642,10 +758,6 @@
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Currency Symbol</label>
                 <input id="set-curr" value="${state.settings.currency}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">New Admin PIN (optional)</label>
-                <input id="set-pin" type="password" placeholder="4+ digits" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
               </div>
               <button onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">Save Settings</button>
             </div>
@@ -673,6 +785,7 @@
     window.deleteProduct = deleteProduct;
     window.addCompany = addCompany;
     window.unlockAdmin = unlockAdmin;
+    window.lockAdmin = lockAdmin;
     window.saveSettings = saveSettings;
     window.exportBackupJSON = exportBackupJSON;
     window.state = state;
