@@ -226,6 +226,9 @@
     let adminUnlocked = false;
     let failedPinAttempts = 0;
     let adminLockoutUntil = 0;
+    let state = {
+      companies: [
+        { id: 'c1', name: 'Apex Supplies', phone: '9876543210' },
         { id: 'c2', name: 'Metro Retail', phone: '9123456780' }
       ],
       products: [
@@ -561,6 +564,36 @@
           <button onclick="addProduct()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Add</button>
         </div>
       `);
+    };
+
+    const addProduct = () => {
+      const name = (document.getElementById('prod-name')?.value || '').trim();
+      const price = Math.max(0, Number(document.getElementById('prod-price')?.value || 0));
+      if (!name) return showToast('Enter a product name', 'error');
+      state.products.push({ id: `p_${Date.now()}`, name, price });
+      saveData();
+      closeModal();
+      render();
+      showToast('Product added');
+    };
+
+    const deleteProduct = (id) => {
+      state.products = state.products.filter((p) => p.id !== id);
+      saveData();
+      render();
+      showToast('Product deleted');
+    };
+
+    const addCompany = () => {
+      const name = (document.getElementById('comp-name')?.value || '').trim();
+      const phone = (document.getElementById('comp-phone')?.value || '').trim();
+      if (!name) return showToast('Enter a company name', 'error');
+      state.companies.push({ id: `c_${Date.now()}`, name, phone });
+      saveData();
+      render();
+      showToast('Company added');
+    };
+
     const hashPin = async (pin) => {
       if (window.crypto && window.crypto.subtle) {
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
